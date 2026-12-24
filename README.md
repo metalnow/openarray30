@@ -8,21 +8,27 @@ macOS 上只有行列 30 的輸入法，外加一個拿來救急的注音：忘�
 
 需要 macOS 13 以上。
 
-**從原始碼安裝**（需要 Xcode 或 Command Line Tools）：
+1. 到 [Releases](https://github.com/metalnow/openarray30/releases/latest) 下載 `OpenArray30-版本.pkg`。
+2. 打開它並照指示安裝，不需要管理者密碼。
+3. 從輸入法選單選擇「行列30」。如果沒有出現，請登出再登入，再到「系統設定 → 鍵盤 → 輸入方式」加入。
+
+安裝程式沒有經過 Apple 公證，第一次打開會被 macOS 擋下。請到「系統設定 → 隱私權與安全性」，在下方按「強制打開」。
+
+也可以從原始碼安裝（需要 Xcode 或 Command Line Tools）：
 
 ```bash
 Tools/install.sh
 ```
 
-**使用編譯好的版本**：到 GitHub 的 Actions 頁面，從最近一次 Build 下載 `OpenArray30`，解壓縮後在該目錄執行：
+### 更新
 
-```bash
-bash install.sh
-```
+輸入法每天檢查一次 GitHub Releases，有新版時會跳出視窗，按「立即更新」就會自動下載、驗證並換成新版。也可以從輸入法選單選「檢查更新…」。自動檢查可在偏好設定關閉。
 
-程式沒有經過 Apple 公證，安裝腳本會替它移除隔離標記。安裝後如果輸入法選單裡沒有出現「行列30」，請登出再登入，再到「系統設定 → 鍵盤 → 輸入方式」加入。
+更新檔會核對 GitHub 公布的 SHA-256、版本號與程式碼簽章的完整性，不符就不會安裝。
 
-移除時，刪掉 `~/Library/Input Methods/OpenArray30.app` 再重新登入即可。
+### 移除
+
+刪掉 `~/Library/Input Methods/OpenArray30.app` 再重新登入即可。
 
 ## 使用
 
@@ -72,6 +78,12 @@ Tools/                 編譯、安裝與產生注音表的腳本
 `swift test` 跑測試。`OpenArray30 render-preview <目錄>` 會把候選字視窗與偏好設定畫成 PNG，不必安裝就能檢查外觀。
 
 `DataTables/zhuyin.cin` 由 `Tools/build-zhuyin.py` 合併 OpenVanilla 的 `bpmf.cin`（常用字序）與 `bpmf-ext.cin`（罕用字）產生。注音模式的標點定義在 `DataTables/zhuyin-punctuation.cin`，可自行修改。
+
+### 釋出新版本
+
+到 GitHub 的 Actions → Release → Run workflow，輸入版本號（例如 `0.2.0`）；或推送 `v0.2.0` 這樣的標籤。測試通過後，會自動建立 Release 並附上安裝程式與更新檔，已安裝的使用者會在一天內收到通知。
+
+`Tools/build-pkg.sh` 可在本機製作安裝程式。
 
 ## 授權
 

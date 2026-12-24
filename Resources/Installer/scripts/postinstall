@@ -1,0 +1,6 @@
+#!/bin/bash
+# $2 是安裝目的地：使用者的 ~/Library/Input Methods。
+killall OpenArray30 2>/dev/null || true
+# 註冊失敗不算安裝失敗，使用者重新登入後仍可手動加入。
+"$2/OpenArray30.app/Contents/MacOS/OpenArray30" install || true
+exit 0
