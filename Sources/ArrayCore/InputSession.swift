@@ -34,6 +34,10 @@ public struct Panel: Equatable {
     public var highlighted: Int?
     public var page = 0
     public var pageCount = 1
+
+    public init(header: String? = nil) {
+        self.header = header
+    }
 }
 
 /// 處理一個按鍵後，外殼要做的事。
@@ -42,6 +46,12 @@ public struct KeyResult: Equatable {
     public var handled = true
     public var commit = ""
     public var beep = false
+
+    public init(handled: Bool = true, commit: String = "", beep: Bool = false) {
+        self.handled = handled
+        self.commit = commit
+        self.beep = beep
+    }
 }
 
 /// 一個輸入區的完整狀態機。
