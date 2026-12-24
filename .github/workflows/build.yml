@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel # Apple Silicon 機器常排不到；產物仍是通用版
     steps:
       - uses: actions/checkout@v4
       - name: Test
