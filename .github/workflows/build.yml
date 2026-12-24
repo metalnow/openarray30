@@ -1,0 +1,31 @@
+name: Build
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test
+        run: swift test
+      - name: Build app
+        run: UNIVERSAL=1 Tools/build-app.sh
+      - name: Render UI previews
+        run: build/OpenArray30.app/Contents/MacOS/OpenArray30 render-preview build/previews
+      - name: Package
+        run: |
+          mkdir build/dist
+          ditto build/OpenArray30.app build/dist/OpenArray30.app
+          cp Tools/install.sh build/dist/
+          ditto -c -k build/dist build/OpenArray30.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: OpenArray30
+          path: build/OpenArray30.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: previews
+          path: build/previews

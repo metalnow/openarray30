@@ -1,0 +1,24 @@
+# 注音模式的標點，每個鍵直接送出一個全形標點。可自行修改。
+%ename Zhuyin Punctuation
+%cname 注音標點
+%encoding UTF-8
+%keyname begin
+%keyname end
+%chardef begin
+'	、
+[	「
+]	」
+{	『
+}	』
+<	，
+>	。
+?	？
+!	！
+:	：
+"	；
+(	（
+)	）
+~	～
+\	＼
+=	＝
+%chardef end
