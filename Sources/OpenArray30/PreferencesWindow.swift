@@ -31,6 +31,7 @@ struct PreferencesView: View {
     @AppStorage(PreferenceKey.associatesInZhuyin) private var associatesInZhuyin = true
     @AppStorage(PreferenceKey.hintsSpecialCode) private var hintsSpecialCode = true
     @AppStorage(PreferenceKey.fontSize) private var fontSize = Preferences.defaultFontSize
+    @AppStorage(PreferenceKey.checksForUpdates) private var checksForUpdates = true
 
     var body: some View {
         Form {
@@ -63,6 +64,12 @@ struct PreferencesView: View {
                     ForEach([14.0, 16, 18, 20, 24, 28, 32], id: \.self) {
                         Text("\(Int($0))").tag($0)
                     }
+                }
+            }
+            Section("軟體更新") {
+                Toggle("每天自動檢查新版本", isOn: $checksForUpdates)
+                LabeledContent("目前版本 \(Bundle.main.version?.description ?? "未知")") {
+                    Button("立即檢查") { Updater.shared.checkNow() }
                 }
             }
         }

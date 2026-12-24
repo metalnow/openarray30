@@ -1,5 +1,6 @@
 #!/bin/bash
 # 編譯並組成 build/OpenArray30.app。UNIVERSAL=1 會同時支援 Apple Silicon 與 Intel（需要 Xcode）。
+# VERSION=1.2.3 會覆寫 Info.plist 裡的版本號。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -16,6 +17,10 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/DataTables"
 cp "$binary" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
+if [[ -n "${VERSION:-}" ]]; then
+    plutil -replace CFBundleShortVersionString -string "$VERSION" "$app/Contents/Info.plist"
+    plutil -replace CFBundleVersion -string "$VERSION" "$app/Contents/Info.plist"
+fi
 cp Resources/*.tiff Resources/*.icns "$app/Contents/Resources/"
 cp DataTables/*.cin "$app/Contents/Resources/DataTables/"
 codesign --force --sign "${CODESIGN_IDENTITY:--}" "$app"

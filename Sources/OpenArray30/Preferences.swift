@@ -12,6 +12,8 @@ enum PreferenceKey {
     static let hintsSpecialCode = "SpecialCodeHint"
     static let returnsToArray = "ReturnToArrayAfterZhuyin"
     static let fontSize = "CandidateFontSize"
+    static let checksForUpdates = "CheckForUpdates"
+    static let lastUpdateCheck = "LastUpdateCheck"
 }
 
 enum Preferences {
@@ -27,6 +29,7 @@ enum Preferences {
             PreferenceKey.hintsSpecialCode: options.hintsSpecialCode,
             PreferenceKey.returnsToArray: options.returnsToArray,
             PreferenceKey.fontSize: defaultFontSize,
+            PreferenceKey.checksForUpdates: true,
         ])
     }
 

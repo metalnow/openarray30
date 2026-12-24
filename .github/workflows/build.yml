@@ -1,8 +1,14 @@
 name: Build
-on: [push, pull_request]
+on:
+  push:
+    branches: ["**"]
 
 permissions:
   contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -15,16 +21,14 @@ jobs:
         run: UNIVERSAL=1 Tools/build-app.sh
       - name: Render UI previews
         run: build/OpenArray30.app/Contents/MacOS/OpenArray30 render-preview build/previews
-      - name: Package
-        run: |
-          mkdir build/dist
-          ditto build/OpenArray30.app build/dist/OpenArray30.app
-          cp Tools/install.sh build/dist/
-          ditto -c -k build/dist build/OpenArray30.zip
+      - name: Build installer
+        run: Tools/build-pkg.sh
+      - name: Test installing and updating
+        run: Tools/test-update.sh
       - uses: actions/upload-artifact@v4
         with:
           name: OpenArray30
-          path: build/OpenArray30.zip
+          path: build/dist
       - uses: actions/upload-artifact@v4
         with:
           name: previews

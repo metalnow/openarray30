@@ -29,6 +29,7 @@ final class InputController: IMKInputController {
         tapDetector.cancel()
         hasMarkedText = false
         (sender as? IMKTextInput)?.overrideKeyboard(withKeyboardNamed: Self.keyboardLayout)
+        Task { @MainActor in Updater.shared.checkIfNeeded() }
         CandidatePanel.shared.hide()
         CandidatePanel.shared.onSelect = { [weak self] index in
             guard let self, let client = self.client() else { return }
@@ -164,6 +165,7 @@ final class InputController: IMKInputController {
         add("注音模式顯示行列字根", #selector(toggleRoots(_:)), checked: options.showsRoots)
         menu.addItem(.separator())
         add("偏好設定…", #selector(showPreferences(_:)))
+        add("檢查更新…", #selector(checkForUpdates(_:)))
         add("關於 OpenArray30", #selector(showAbout(_:)))
         return menu
     }
@@ -190,6 +192,10 @@ final class InputController: IMKInputController {
 
     override func showPreferences(_ sender: Any!) {
         PreferencesWindow.show()
+    }
+
+    @objc private func checkForUpdates(_ sender: Any?) {
+        Task { @MainActor in Updater.shared.checkNow() }
     }
 
     @objc private func showAbout(_ sender: Any?) {
