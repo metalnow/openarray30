@@ -23,5 +23,10 @@ if [[ -n "${VERSION:-}" ]]; then
 fi
 cp Resources/*.tiff Resources/*.icns "$app/Contents/Resources/"
 cp DataTables/*.cin "$app/Contents/Resources/DataTables/"
+if [[ "${UNIVERSAL:-0}" == 1 ]]; then
+    # 確認兩種處理器的版本都在裡面。
+    lipo "$app/Contents/MacOS/OpenArray30" -verify_arch arm64 x86_64
+    lipo -info "$app/Contents/MacOS/OpenArray30"
+fi
 codesign --force --sign "${CODESIGN_IDENTITY:--}" "$app"
 echo "完成：$app"

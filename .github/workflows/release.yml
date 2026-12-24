@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   release:
-    runs-on: macos-15
+    runs-on: macos-15-intel # Apple Silicon 機器常排不到；產物仍是通用版
     env:
       GH_TOKEN: ${{ github.token }}
       REQUESTED: ${{ inputs.version || github.ref_name }}
