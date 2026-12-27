@@ -8,6 +8,7 @@ enum PreferenceKey {
     static let associatesInArray = "AssociatedPhrasesInArray"
     static let associatesInZhuyin = "AssociatedPhrasesInZhuyin"
     static let showsRoots = "ShowArrayRootsInZhuyin"
+    static let showsRootsInArray = "ShowArrayRootsAfterSelection"
     static let rootStyle = "ArrayRootStyle"
     static let hintsSpecialCode = "SpecialCodeHint"
     static let returnsToArray = "ReturnToArrayAfterZhuyin"
@@ -27,6 +28,7 @@ enum Preferences {
             PreferenceKey.associatesInArray: options.associatesInArray,
             PreferenceKey.associatesInZhuyin: options.associatesInZhuyin,
             PreferenceKey.showsRoots: options.showsRoots,
+            PreferenceKey.showsRootsInArray: options.showsRootsInArray,
             PreferenceKey.hintsSpecialCode: options.hintsSpecialCode,
             PreferenceKey.returnsToArray: options.returnsToArray,
             PreferenceKey.fontSize: defaultFontSize,
@@ -51,6 +53,7 @@ enum Preferences {
         options.associatesInArray = store.bool(forKey: PreferenceKey.associatesInArray)
         options.associatesInZhuyin = store.bool(forKey: PreferenceKey.associatesInZhuyin)
         options.showsRoots = store.bool(forKey: PreferenceKey.showsRoots)
+        options.showsRootsInArray = store.bool(forKey: PreferenceKey.showsRootsInArray)
         options.rootStyle =
             store.string(forKey: PreferenceKey.rootStyle).flatMap(RootStyle.init) ?? .both
         options.hintsSpecialCode = store.bool(forKey: PreferenceKey.hintsSpecialCode)

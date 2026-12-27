@@ -11,6 +11,8 @@ public struct SessionOptions {
     public var associatesInZhuyin = true
     /// 注音模式中，在候選字旁及送字後顯示行列字根。
     public var showsRoots = true
+    /// 行列模式中，從候選字或關聯詞選字後顯示字根。
+    public var showsRootsInArray = true
     public var rootStyle = RootStyle.both
     /// 行列模式中，送出的字若有特別碼而沒用到，就提示。
     public var hintsSpecialCode = true
@@ -160,7 +162,7 @@ public final class InputSession {
             if let result = handleSelection(input) { return result }
             // 不是選字鍵：送出目前的字，並把這個鍵當成下一個字的開頭。
             let text = candidates[selectedIndex]
-            _ = commit(text)
+            _ = commit(text, chosen: false)
             reset()
             var result = handleIdle(input)
             result.commit = text + result.commit
@@ -385,7 +387,7 @@ public final class InputSession {
     private func present(_ list: [String], annotated: Bool) -> KeyResult {
         phase = .selecting
         setCandidates(list, annotated: annotated)
-        return list.count == 1 ? select(0) : KeyResult()
+        return list.count == 1 ? select(0, chosen: false) : KeyResult()
     }
 
     private func movePage(_ offset: Int) -> KeyResult {
@@ -411,18 +413,19 @@ public final class InputSession {
         digit(of: input).map { ($0 + 9) % 10 }
     }
 
-    private func select(_ index: Int) -> KeyResult {
+    /// - Parameter chosen: 是否由使用者從清單挑選；唯一的字自動送出時為 false。
+    private func select(_ index: Int, chosen: Bool = true) -> KeyResult {
         let current = Array(pageCandidates)
         guard current.indices.contains(index), current[index] != ArrayRoots.emptySlot else {
             return KeyResult(beep: true)
         }
-        return commit(current[index])
+        return commit(current[index], chosen: chosen)
     }
 
     // MARK: 送字
 
-    private func commit(_ text: String) -> KeyResult {
-        let explanation = explanation(for: text)
+    private func commit(_ text: String, chosen: Bool) -> KeyResult {
+        let explanation = explanation(for: text, chosen: chosen)
         let associates = mode == .array ? options.associatesInArray : options.associatesInZhuyin
         let annotated = mode == .zhuyin && options.showsRoots
 
@@ -439,18 +442,25 @@ public final class InputSession {
         return KeyResult(commit: text)
     }
 
-    private func explanation(for text: String) -> String? {
+    private func explanation(for text: String, chosen: Bool) -> String? {
         switch mode {
         case .zhuyin:
-            guard options.showsRoots else { return nil }
-            return text.count == 1
-                ? data.roots.explanation(for: text, style: options.rootStyle)
-                : data.roots.annotation(for: text, style: options.rootStyle).map { "\(text)　\($0)" }
+            return options.showsRoots ? rootExplanation(for: text) : nil
         case .array:
+            // 打完整字根送出的字不必提示；用選的才顯示。
+            if chosen, options.showsRootsInArray, let roots = rootExplanation(for: text) {
+                return roots
+            }
             guard options.hintsSpecialCode, !arrayKeys.isEmpty,
                 let special = data.roots.specialCode(of: text), special != arrayKeys
             else { return nil }
             return "\(text)　特別碼 \(data.roots.format(special, style: options.rootStyle))"
         }
+    }
+
+    private func rootExplanation(for text: String) -> String? {
+        text.count == 1
+            ? data.roots.explanation(for: text, style: options.rootStyle)
+            : data.roots.annotation(for: text, style: options.rootStyle).map { "\(text)　\($0)" }
     }
 }
