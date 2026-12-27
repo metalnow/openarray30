@@ -31,6 +31,7 @@ struct PreferencesView: View {
     @AppStorage(PreferenceKey.associatesInZhuyin) private var associatesInZhuyin = true
     @AppStorage(PreferenceKey.hintsSpecialCode) private var hintsSpecialCode = true
     @AppStorage(PreferenceKey.fontSize) private var fontSize = Preferences.defaultFontSize
+    @AppStorage(PreferenceKey.horizontalCandidates) private var horizontalCandidates = false
     @AppStorage(PreferenceKey.checksForUpdates) private var checksForUpdates = true
 
     var body: some View {
@@ -60,6 +61,11 @@ struct PreferencesView: View {
                 Toggle("注音模式顯示關聯詞", isOn: $associatesInZhuyin)
             }
             Section("外觀") {
+                Picker("候選字排列", selection: $horizontalCandidates) {
+                    Text("直列").tag(false)
+                    Text("橫列").tag(true)
+                }
+                .pickerStyle(.segmented)
                 Picker("候選字大小", selection: $fontSize) {
                     ForEach([14.0, 16, 18, 20, 24, 28, 32], id: \.self) {
                         Text("\(Int($0))").tag($0)

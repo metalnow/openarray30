@@ -183,6 +183,28 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(s.handle(KeyInput(.enter)).commit, first[8].text)
     }
 
+    func testHorizontalCandidatesSwapArrowKeys() {
+        let s = session(.zhuyin) { $0.horizontalCandidates = true }
+        type("u4", into: s)
+        _ = s.handle(KeyInput(.right))
+        XCTAssertEqual(s.panel?.highlighted, 1)
+        _ = s.handle(KeyInput(.left))
+        XCTAssertEqual(s.panel?.highlighted, 0)
+        _ = s.handle(KeyInput(.down))
+        XCTAssertEqual(s.panel?.page, 1)
+        _ = s.handle(KeyInput(.up))
+        XCTAssertEqual(s.panel?.page, 0)
+    }
+
+    func testVerticalArrowKeys() {
+        let s = session(.zhuyin)
+        type("u4", into: s)
+        _ = s.handle(KeyInput(.down))
+        XCTAssertEqual(s.panel?.highlighted, 1)
+        _ = s.handle(KeyInput(.right))
+        XCTAssertEqual(s.panel?.page, 1)
+    }
+
     func testReturnsToArrayAfterOneCharacter() {
         let s = session(.zhuyin) { $0.returnsToArray = true }
         type("jp 1", into: s)

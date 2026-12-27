@@ -163,6 +163,8 @@ final class InputController: IMKInputController {
             "注音模式顯示關聯詞", #selector(toggleZhuyinAssociation(_:)),
             checked: options.associatesInZhuyin)
         add("注音模式顯示行列字根", #selector(toggleRoots(_:)), checked: options.showsRoots)
+        add(
+            "候選字橫列", #selector(toggleHorizontal(_:)), checked: options.horizontalCandidates)
         menu.addItem(.separator())
         add("偏好設定…", #selector(showPreferences(_:)))
         add("檢查更新…", #selector(checkForUpdates(_:)))
@@ -188,6 +190,10 @@ final class InputController: IMKInputController {
 
     @objc private func toggleRoots(_ sender: Any?) {
         Preferences.toggle(PreferenceKey.showsRoots)
+    }
+
+    @objc private func toggleHorizontal(_ sender: Any?) {
+        Preferences.toggle(PreferenceKey.horizontalCandidates)
     }
 
     override func showPreferences(_ sender: Any!) {
