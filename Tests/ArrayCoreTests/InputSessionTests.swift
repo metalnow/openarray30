@@ -86,10 +86,40 @@ final class InputSessionTests: XCTestCase {
     }
 
     func testArraySpecialCodeHint() {
-        let s = session(.array) { $0.associatesInArray = false }
+        let s = session(.array) {
+            $0.associatesInArray = false
+            $0.showsRootsInArray = false
+        }
         XCTAssertEqual(type("cpu  ", into: s), "溫")
         XCTAssertEqual(s.panel?.header, "溫　特別碼 7⇡3⇣ UC")
         XCTAssertEqual(type("uc ", into: s), "溫")
+        XCTAssertNil(s.panel)
+    }
+
+    func testArrayShowsRootsAfterChoosingCandidate() {
+        let s = session(.array)
+        XCTAssertEqual(type("c/7", into: s), "溫")
+        XCTAssertTrue(s.panel!.header!.hasPrefix("溫　3⇣0⇡7⇡ CPU"))
+        // 打完整字根自動送出時不顯示。
+        XCTAssertEqual(type("lplh ", into: s), "的")
+        XCTAssertNil(s.panel?.header)
+    }
+
+    func testArrayShowsRootsAfterChoosingAssociatedPhrase() {
+        let s = session(.array)
+        type("lplh ", into: s)
+        let phrase = s.handle(shiftDigit(1)).commit
+        XCTAssertFalse(phrase.isEmpty)
+        XCTAssertTrue(s.panel!.header!.hasPrefix("\(phrase)　"))
+    }
+
+    func testArrayRootsAfterChoosingCanBeHidden() {
+        let s = session(.array) {
+            $0.showsRootsInArray = false
+            $0.hintsSpecialCode = false
+            $0.associatesInArray = false
+        }
+        XCTAssertEqual(type("c/7", into: s), "溫")
         XCTAssertNil(s.panel)
     }
 

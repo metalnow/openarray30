@@ -26,6 +26,7 @@ struct PreferencesView: View {
     @AppStorage(PreferenceKey.toggleShortcut) private var shortcut = Shortcut.default
     @AppStorage(PreferenceKey.returnsToArray) private var returnsToArray = false
     @AppStorage(PreferenceKey.showsRoots) private var showsRoots = true
+    @AppStorage(PreferenceKey.showsRootsInArray) private var showsRootsInArray = true
     @AppStorage(PreferenceKey.rootStyle) private var rootStyle = RootStyle.both
     @AppStorage(PreferenceKey.associatesInArray) private var associatesInArray = true
     @AppStorage(PreferenceKey.associatesInZhuyin) private var associatesInZhuyin = true
@@ -49,6 +50,7 @@ struct PreferencesView: View {
             }
             Section("字根學習") {
                 Toggle("注音模式顯示行列字根", isOn: $showsRoots)
+                Toggle("行列模式選字或選關聯詞後顯示字根", isOn: $showsRootsInArray)
                 Picker("字根顯示方式", selection: $rootStyle) {
                     Text("鍵位（3⇣0⇡7⇡）").tag(RootStyle.position)
                     Text("英文字母（CPU）").tag(RootStyle.letter)
