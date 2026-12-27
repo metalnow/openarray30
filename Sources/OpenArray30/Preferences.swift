@@ -12,6 +12,7 @@ enum PreferenceKey {
     static let hintsSpecialCode = "SpecialCodeHint"
     static let returnsToArray = "ReturnToArrayAfterZhuyin"
     static let fontSize = "CandidateFontSize"
+    static let horizontalCandidates = "HorizontalCandidates"
     static let checksForUpdates = "CheckForUpdates"
     static let lastUpdateCheck = "LastUpdateCheck"
 }
@@ -29,6 +30,7 @@ enum Preferences {
             PreferenceKey.hintsSpecialCode: options.hintsSpecialCode,
             PreferenceKey.returnsToArray: options.returnsToArray,
             PreferenceKey.fontSize: defaultFontSize,
+            PreferenceKey.horizontalCandidates: options.horizontalCandidates,
             PreferenceKey.checksForUpdates: true,
         ])
     }
@@ -53,6 +55,7 @@ enum Preferences {
             store.string(forKey: PreferenceKey.rootStyle).flatMap(RootStyle.init) ?? .both
         options.hintsSpecialCode = store.bool(forKey: PreferenceKey.hintsSpecialCode)
         options.returnsToArray = store.bool(forKey: PreferenceKey.returnsToArray)
+        options.horizontalCandidates = store.bool(forKey: PreferenceKey.horizontalCandidates)
         return options
     }
 

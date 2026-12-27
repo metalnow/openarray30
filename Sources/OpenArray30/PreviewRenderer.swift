@@ -14,14 +14,20 @@ enum PreviewRenderer {
             ("zhuyin-associated", .zhuyin, "jp 1"),
         ]
         for scene in scenes {
-            let session = InputSession(data: data, mode: scene.mode)
-            for key in scene.keys {
-                _ = session.handle(KeyInput(key == " " ? .space : .character(key)))
+            for horizontal in [false, true] {
+                var options = SessionOptions()
+                options.horizontalCandidates = horizontal
+                let session = InputSession(data: data, mode: scene.mode, options: options)
+                for key in scene.keys {
+                    _ = session.handle(KeyInput(key == " " ? .space : .character(key)))
+                }
+                let view = CandidateView()
+                view.isHorizontal = horizontal
+                view.panel = session.panel ?? Panel()
+                view.setFrameSize(view.fittingSize)
+                let suffix = horizontal ? "-horizontal" : ""
+                try write(view, to: directory.appendingPathComponent("\(scene.name)\(suffix).png"))
             }
-            let view = CandidateView()
-            view.panel = session.panel ?? Panel()
-            view.setFrameSize(view.fittingSize)
-            try write(view, to: directory.appendingPathComponent("\(scene.name).png"))
         }
         let preferences = NSHostingView(rootView: PreferencesView())
         preferences.setFrameSize(preferences.fittingSize)

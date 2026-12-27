@@ -36,6 +36,13 @@ final class SupportTests: XCTestCase {
         XCTAssertFalse(matches("cpux", "c*u"))
     }
 
+    func testFlowLayoutWraps() {
+        let flow = FlowLayout.arrange(widths: [40, 50, 30, 200, 10], maximumWidth: 100)
+        XCTAssertEqual(flow.positions.map(\.x), [0, 40, 0, 0, 0])
+        XCTAssertEqual(flow.positions.map(\.line), [0, 0, 1, 2, 3])
+        XCTAssertEqual(flow.width, 200)
+    }
+
     func testShortcutRoundTrip() {
         let shortcuts: [Shortcut] = [
             .default, .modifierTap(.rightShift),

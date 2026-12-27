@@ -16,6 +16,8 @@ public struct SessionOptions {
     public var hintsSpecialCode = true
     /// 注音打完一個字後自動切回行列。
     public var returnsToArray = false
+    /// 候選字橫列：左右鍵移動、上下鍵翻頁，與直列相反。
+    public var horizontalCandidates = false
 
     public init() {}
 }
@@ -202,10 +204,14 @@ public final class InputSession {
             return select(highlighted)
         case .space:
             return pageCount > 1 ? movePage(1) : select(highlighted)
-        case .up: return moveHighlight(-1)
-        case .down: return moveHighlight(1)
-        case .left, .pageUp: return movePage(-1)
-        case .right, .pageDown: return movePage(1)
+        case .up, .left:
+            let moves = (input.key == .left) == options.horizontalCandidates
+            return moves ? moveHighlight(-1) : movePage(-1)
+        case .down, .right:
+            let moves = (input.key == .right) == options.horizontalCandidates
+            return moves ? moveHighlight(1) : movePage(1)
+        case .pageUp: return movePage(-1)
+        case .pageDown: return movePage(1)
         case .other:
             return KeyResult(beep: true)
         case .character:
@@ -260,6 +266,8 @@ public final class InputSession {
             return KeyResult()
         case .left, .pageUp: return movePage(-1)
         case .right, .pageDown: return movePage(1)
+        case .up where options.horizontalCandidates: return movePage(-1)
+        case .down where options.horizontalCandidates: return movePage(1)
         case .space:
             return mode == .array ? finishArray(table: data.array) : finishZhuyin()
         case .character(let raw):
