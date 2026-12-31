@@ -14,7 +14,7 @@ binary="$(swift build "${flags[@]}" --show-bin-path)/OpenArray30"
 
 app=build/OpenArray30.app
 rm -rf "$app"
-mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/DataTables" "$app/Contents/Resources/Sounds"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources/DataTables"
 cp "$binary" "$app/Contents/MacOS/"
 cp Resources/Info.plist "$app/Contents/"
 if [[ -n "${VERSION:-}" ]]; then
@@ -28,6 +28,5 @@ if [[ "${UNIVERSAL:-0}" == 1 ]]; then
     lipo "$app/Contents/MacOS/OpenArray30" -verify_arch arm64 x86_64
     lipo -info "$app/Contents/MacOS/OpenArray30"
 fi
-cp Resources/Sounds/*.wav "$app/Contents/Resources/Sounds/"
 codesign --force --sign "${CODESIGN_IDENTITY:--}" "$app"
 echo "完成：$app"
