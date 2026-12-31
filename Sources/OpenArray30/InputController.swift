@@ -79,7 +79,11 @@ final class InputController: IMKInputController {
                 return true
             }
             session.options = Preferences.sessionOptions
-            return apply(session.handle(KeyInput(event)), to: client)
+            let input = KeyInput(event)
+            let result = session.handle(input)
+            // 按住不放時不重複播放。
+            if !event.isARepeat { SoundPlayer.shared.keyPressed(input, result: result) }
+            return apply(result, to: client)
 
         default:
             return false
@@ -166,6 +170,7 @@ final class InputController: IMKInputController {
         add("注音模式顯示行列字根", #selector(toggleRoots(_:)), checked: options.showsRoots)
         add(
             "候選字橫列", #selector(toggleHorizontal(_:)), checked: options.horizontalCandidates)
+        add("打字音效", #selector(toggleSounds(_:)), checked: Preferences.typingSounds)
         menu.addItem(.separator())
         add("偏好設定…", #selector(showPreferences(_:)))
         add("檢查更新…", #selector(checkForUpdates(_:)))
@@ -195,6 +200,11 @@ final class InputController: IMKInputController {
 
     @objc private func toggleRoots(_ sender: Any?) {
         Preferences.toggle(PreferenceKey.showsRoots)
+    }
+
+    @objc private func toggleSounds(_ sender: Any?) {
+        Preferences.toggle(PreferenceKey.typingSounds)
+        if Preferences.typingSounds { SoundPlayer.shared.play(.meow1) }
     }
 
     @objc private func toggleHorizontal(_ sender: Any?) {

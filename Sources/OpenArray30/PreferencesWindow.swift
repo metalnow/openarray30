@@ -34,6 +34,8 @@ struct PreferencesView: View {
     @AppStorage(PreferenceKey.hintsSpecialCode) private var hintsSpecialCode = true
     @AppStorage(PreferenceKey.fontSize) private var fontSize = Preferences.defaultFontSize
     @AppStorage(PreferenceKey.horizontalCandidates) private var horizontalCandidates = false
+    @AppStorage(PreferenceKey.typingSounds) private var typingSounds = false
+    @AppStorage(PreferenceKey.soundVolume) private var soundVolume = Preferences.defaultSoundVolume
     @AppStorage(PreferenceKey.checksForUpdates) private var checksForUpdates = true
 
     var body: some View {
@@ -77,6 +79,16 @@ struct PreferencesView: View {
                         Text("\(Int($0))").tag($0)
                     }
                 }
+            }
+            Section("打字音效") {
+                Toggle("播放貓咪打字音效", isOn: $typingSounds)
+                Slider(value: $soundVolume, in: 0.05...1) {
+                    Text("音量")
+                } onEditingChanged: { isEditing in
+                    // 放開滑桿時試聽。
+                    if !isEditing { SoundPlayer.shared.play(.meow1) }
+                }
+                .disabled(!typingSounds)
             }
             Section("軟體更新") {
                 Toggle("每天自動檢查新版本", isOn: $checksForUpdates)
