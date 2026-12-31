@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <dimen name="keyboard_height">168dp</dimen>
-    <dimen name="candidate_height">44dp</dimen>
-</resources>

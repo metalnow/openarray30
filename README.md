@@ -4,8 +4,6 @@ macOS 上只有行列 30 的輸入法，外加一個拿來救急的注音：忘�
 
 對照表（`.cin`）與行列的操作方式取自 [OpenVanilla](https://github.com/openvanilla/openvanilla)，注音詞庫取自[小麥注音](https://github.com/openvanilla/McBopomofo)，其他輸入法與模組都拿掉了。
 
-另有 [Android 版](android/README.md)（基本版）。
-
 ## 安裝
 
 需要 macOS 13 以上。
