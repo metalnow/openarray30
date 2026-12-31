@@ -71,6 +71,16 @@ public final class ArrayRoots {
         return parts.map { $0 ?? "—" }.joined(separator: " · ")
     }
 
+    /// 詞的字根提示，每六個字一行，例如 `大小　1- · 4⇣`。
+    public func phraseExplanation(for text: String, style: RootStyle) -> String? {
+        let characters = Array(text)
+        let lines = stride(from: 0, to: characters.count, by: 6).compactMap { start in
+            let part = String(characters[start..<min(start + 6, characters.count)])
+            return annotation(for: part, style: style).map { "\(part)　\($0)" }
+        }
+        return lines.isEmpty ? nil : lines.joined(separator: "\n")
+    }
+
     /// 送字後的學習提示，例如 `溫　3⇣0⇡7⇡ CPU　簡碼 C/ 1　特別碼 UC`。
     public func explanation(for char: String, style: RootStyle) -> String? {
         let full = fullCodes(of: char)

@@ -11,6 +11,7 @@ enum PreviewRenderer {
             ("array-preview", .array, "c/"),
             ("array-wildcard", .array, "cp? "),
             ("zhuyin-candidates", .zhuyin, "jp "),
+            ("zhuyin-phrase", .zhuyin, "28vul"),
             ("zhuyin-associated", .zhuyin, "jp 1"),
         ]
         for scene in scenes {

@@ -25,6 +25,7 @@ enum PreferencesWindow {
 struct PreferencesView: View {
     @AppStorage(PreferenceKey.toggleShortcut) private var shortcut = Shortcut.default
     @AppStorage(PreferenceKey.returnsToArray) private var returnsToArray = false
+    @AppStorage(PreferenceKey.continuousZhuyin) private var continuousZhuyin = true
     @AppStorage(PreferenceKey.showsRoots) private var showsRoots = true
     @AppStorage(PreferenceKey.showsRootsInArray) private var showsRootsInArray = true
     @AppStorage(PreferenceKey.rootStyle) private var rootStyle = RootStyle.both
@@ -46,7 +47,10 @@ struct PreferencesView: View {
                 Text("點一下欄位後按下想用的組合鍵；也可以單獨按一下左右 Shift、Control 或 Option。按 Esc 取消。")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                Toggle("注音打完一個字後自動切回行列", isOn: $returnsToArray)
+                Toggle("注音送字後自動切回行列", isOn: $returnsToArray)
+            }
+            Section("注音") {
+                Toggle("連續輸入（可打整個詞或句子，聲調可省略）", isOn: $continuousZhuyin)
             }
             Section("字根學習") {
                 Toggle("注音模式顯示行列字根", isOn: $showsRoots)

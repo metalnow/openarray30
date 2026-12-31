@@ -162,6 +162,7 @@ final class InputController: IMKInputController {
         add(
             "注音模式顯示關聯詞", #selector(toggleZhuyinAssociation(_:)),
             checked: options.associatesInZhuyin)
+        add("注音連續輸入", #selector(toggleContinuous(_:)), checked: options.continuousZhuyin)
         add("注音模式顯示行列字根", #selector(toggleRoots(_:)), checked: options.showsRoots)
         add(
             "候選字橫列", #selector(toggleHorizontal(_:)), checked: options.horizontalCandidates)
@@ -186,6 +187,10 @@ final class InputController: IMKInputController {
 
     @objc private func toggleZhuyinAssociation(_ sender: Any?) {
         Preferences.toggle(PreferenceKey.associatesInZhuyin)
+    }
+
+    @objc private func toggleContinuous(_ sender: Any?) {
+        Preferences.toggle(PreferenceKey.continuousZhuyin)
     }
 
     @objc private func toggleRoots(_ sender: Any?) {

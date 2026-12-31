@@ -22,7 +22,7 @@ if [[ -n "${VERSION:-}" ]]; then
     plutil -replace CFBundleVersion -string "$VERSION" "$app/Contents/Info.plist"
 fi
 cp Resources/*.tiff Resources/*.icns "$app/Contents/Resources/"
-cp DataTables/*.cin "$app/Contents/Resources/DataTables/"
+cp DataTables/*.cin DataTables/*.tsv "$app/Contents/Resources/DataTables/"
 if [[ "${UNIVERSAL:-0}" == 1 ]]; then
     # 確認兩種處理器的版本都在裡面。
     lipo "$app/Contents/MacOS/OpenArray30" -verify_arch arm64 x86_64

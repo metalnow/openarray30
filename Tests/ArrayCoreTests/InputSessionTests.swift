@@ -13,6 +13,7 @@ final class InputSessionTests: XCTestCase {
         -> InputSession
     {
         var options = SessionOptions()
+        options.continuousZhuyin = false
         configure(&options)
         return InputSession(data: Self.data, mode: mode, options: options)
     }
@@ -244,6 +245,138 @@ final class InputSessionTests: XCTestCase {
         XCTAssertEqual(s.markedText, "3⇣0⇡7⇡")
     }
 
+    // MARK: 注音連續輸入
+
+    private func continuousSession() -> InputSession {
+        session(.zhuyin) { $0.continuousZhuyin = true }
+    }
+
+    private func texts(_ s: InputSession) -> [String] { s.panel?.candidates.map(\.text) ?? [] }
+
+    func testContinuousTonelessPhrase() {
+        let s = continuousSession()
+        type("28vul", into: s)
+        XCTAssertEqual(s.markedText, "ㄉㄚㄒㄧㄠ")
+        XCTAssertTrue(texts(s).contains("大小"), "\(texts(s))")
+        XCTAssertEqual(s.panel?.keyLabels.first, "⇧1")
+        XCTAssertNotNil(s.panel?.candidates.first?.annotation)
+        let index = texts(s).firstIndex(of: "大小")!
+        XCTAssertEqual(s.handle(shiftDigit(index + 1)).commit, "大小")
+        XCTAssertTrue(s.panel!.header!.hasPrefix("大小　"))
+        XCTAssertEqual(s.markedText, "")
+    }
+
+    func testContinuousTonesNarrowCandidates() {
+        let s = continuousSession()
+        type("284vul3", into: s)
+        XCTAssertEqual(texts(s).first, "大小")
+    }
+
+    func testContinuousSentence() {
+        for keys in ["ji3ap6rupwu0", "jiaprupwu0"] {
+            let s = continuousSession()
+            type(keys, into: s)
+            XCTAssertEqual(texts(s).first, "我們今天", keys)
+            XCTAssertEqual(s.handle(KeyInput(.enter)).commit, "我們今天")
+        }
+    }
+
+    func testContinuousPartialSelectionKeepsRest() {
+        let s = continuousSession()
+        type("284vul3 ", into: s)
+        let index = texts(s).firstIndex(of: "大")!
+        XCTAssertEqual(type(String(index + 1), into: s), "大")
+        XCTAssertEqual(s.panel?.header?.hasPrefix("大　"), true)
+        XCTAssertEqual(s.markedText, "小")
+        XCTAssertEqual(type("1", into: s), "小")
+        XCTAssertEqual(s.markedText, "")
+    }
+
+    func testContinuousAmbiguousSyllable() {
+        let s = continuousSession()
+        type("vu0", into: s)
+        XCTAssertEqual(texts(s).first, "先")
+        XCTAssertTrue(texts(s).prefix(4).contains("西安"), "\(texts(s))")
+    }
+
+    func testContinuousSingleSyllablePrefersFirstTone() {
+        let s = continuousSession()
+        type("jp", into: s)
+        XCTAssertEqual(texts(s).first, "溫")
+        XCTAssertTrue(texts(s).contains("問"))
+        type("4", into: s)
+        XCTAssertEqual(texts(s).first, "問")
+    }
+
+    func testContinuousTypingWhileSelecting() {
+        let s = continuousSession()
+        type("284vul3 ", into: s)
+        XCTAssertEqual(type("j", into: s), "大小")
+        XCTAssertEqual(s.markedText, "ㄨ")
+    }
+
+    func testContinuousEditing() {
+        let s = continuousSession()
+        type("28vul ", into: s)
+        _ = s.handle(KeyInput(.escape))
+        XCTAssertEqual(s.markedText, "ㄉㄚㄒㄧㄠ")
+        type(" ", into: s)
+        _ = s.handle(KeyInput(.backspace))
+        XCTAssertEqual(s.markedText, "ㄉㄚㄒㄧ")
+        type("34", into: s)
+        XCTAssertEqual(s.markedText, "ㄉㄚㄒㄧˋ")
+        _ = s.handle(KeyInput(.escape))
+        XCTAssertNil(s.panel)
+    }
+
+    func testContinuousPunctuationCommitsText() {
+        let s = continuousSession()
+        type("284vul3", into: s)
+        XCTAssertEqual(s.handle(KeyInput(.character("<"), modifiers: .shift)).commit, "大小，")
+        XCTAssertEqual(s.markedText, "")
+    }
+
+    func testContinuousNoMatch() {
+        let s = continuousSession()
+        type("ppp", into: s)
+        XCTAssertFalse(s.markedText.isEmpty)
+        for key in [KeyInput.Key.enter, .space] where s.panel?.candidates.isEmpty ?? true {
+            XCTAssertTrue(s.handle(KeyInput(key)).beep)
+        }
+    }
+
+    func testContinuousReturnsToArrayOnlyAfterEverythingIsConverted() {
+        let s = continuousSession()
+        s.options.returnsToArray = true
+        type("284vul3 ", into: s)
+        type(String(texts(s).firstIndex(of: "大")! + 1), into: s)
+        XCTAssertEqual(s.mode, .zhuyin)
+        type("1", into: s)
+        XCTAssertEqual(s.mode, .array)
+    }
+
+    func testPhraseToneMatching() {
+        func matches(_ code: String, _ typed: String) -> Bool {
+            PhraseDictionary.matches(Array(code.utf8)[...], typed: Array(typed.utf8)[...])
+        }
+        XCTAssertTrue(matches("284vul3", "28vul"))
+        XCTAssertTrue(matches("284vul3", "284vul"))
+        XCTAssertTrue(matches("284vul3", "28vul3"))
+        XCTAssertFalse(matches("284vul3", "283vul3"))
+        XCTAssertFalse(matches("jp", "jp4"))
+        XCTAssertFalse(matches("284vul3", "284"))
+    }
+
+    /// 最長的輸入每按一鍵也要夠快（debug 版放寬）。
+    func testContinuousConversionSpeed() {
+        let keys = String(String(repeating: "jiaprupwu0", count: 7).prefix(60))
+        let start = Date()
+        _ = Self.data.zhuyinPhrases.conversions(for: keys)
+        let elapsed = Date().timeIntervalSince(start)
+        print("conversion of 60 keys: \(elapsed)s")
+        XCTAssertLessThan(elapsed, 1)
+    }
+
     // MARK: 關聯詞
 
     func testAssociatedPhraseContinues() {
@@ -308,14 +441,19 @@ final class InputSessionTests: XCTestCase {
 
     /// 隨機亂打不應當掉，而且每一步的顯示狀態都要合理。
     func testRandomKeysNeverBreakInvariants() {
+        for continuous in [false, true] {
+            pressRandomKeys(session(.array) { $0.continuousZhuyin = continuous })
+        }
+    }
+
+    private func pressRandomKeys(_ s: InputSession) {
         var random = SystemRandomNumberGenerator()
         let keys = Array("abcdefghijklmnopqrstuvwxyz,./;1234567890-'?*[")
         let special: [KeyInput.Key] = [
             .space, .space, .enter, .backspace, .escape, .left, .right, .up, .down, .pageUp,
             .pageDown, .other,
         ]
-        let s = session(.array)
-        for step in 0..<20_000 {
+        for step in 0..<10_000 {
             if step % 97 == 0 { s.switchMode(to: s.mode.toggled) }
             let roll = Int.random(in: 0..<10, using: &random)
             let input: KeyInput

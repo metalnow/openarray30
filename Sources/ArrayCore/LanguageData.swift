@@ -7,6 +7,7 @@ public final class LanguageData {
     public let arrayPhrase: CinTable
     public let zhuyin: CinTable
     public let zhuyinPunctuation: CinTable
+    public let zhuyinPhrases: PhraseDictionary
     public let associatedPhrases: CinTable
     public let roots: ArrayRoots
 
@@ -19,6 +20,8 @@ public final class LanguageData {
         arrayPhrase = try table("array-phrase")
         zhuyin = try table("zhuyin")
         zhuyinPunctuation = try table("zhuyin-punctuation")
+        zhuyinPhrases = PhraseDictionary(
+            data: try Data(contentsOf: directory.appendingPathComponent("zhuyin-phrases.tsv")))
         associatedPhrases = try table("associated-phrases")
         roots = ArrayRoots(
             main: array, shortCode: arrayShortCode, special: try table("array-special"))
