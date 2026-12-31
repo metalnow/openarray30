@@ -2,7 +2,7 @@
 
 macOS 上只有行列 30 的輸入法，外加一個拿來救急的注音：忘記字形或拆不出來時，按一下快速鍵切到注音，打出字的同時看到它的行列字根，下次就會拆了。
 
-對照表（`.cin`）與行列的操作方式取自 [OpenVanilla](https://github.com/openvanilla/openvanilla)，其他輸入法與模組都拿掉了。
+對照表（`.cin`）與行列的操作方式取自 [OpenVanilla](https://github.com/openvanilla/openvanilla)，注音詞庫取自[小麥注音](https://github.com/openvanilla/McBopomofo)，其他輸入法與模組都拿掉了。
 
 ## 安裝
 
@@ -52,7 +52,20 @@ Tools/install.sh
 
 ### 注音
 
-標準（大千）鍵盤，一聲按空白鍵。候選字旁顯示行列字根，選字後再顯示完整拆碼、簡碼與特別碼，例如：
+標準（大千）鍵盤，可以連續打整個詞或句子，聲調可打可不打。例如打 `ㄉㄚㄒㄧㄠ` 就會出現「大小、大笑、打消…」。
+
+| 按鍵 | 作用 |
+| --- | --- |
+| Enter | 直接送出第一個候選 |
+| Shift＋數字鍵 | 邊打邊選候選字（此時數字鍵是注音，所以要加 Shift） |
+| 空白鍵或方向鍵 | 進入選字，之後直接按數字鍵選取 |
+| 標點 | 連同第一個候選一起送出 |
+
+只選前面幾個字時，剩下的注音會留著繼續選。只打一個音節而沒打聲調時，常用的一聲字排在最前面。
+
+想用傳統逐字輸入（一聲按空白鍵，打完聲調立即選字），可以在輸入法選單關閉「注音連續輸入」。
+
+候選字旁顯示行列字根，選字後再顯示完整拆碼、簡碼與特別碼，例如：
 
 > 溫　3⇣0⇡7⇡ CPU、3⇣0⇣7⇡ C/U　簡碼 3⇣0⇣ C/+7　特別碼 7⇡3⇣ UC
 
@@ -63,6 +76,12 @@ Tools/install.sh
 - 選字：數字鍵選取，空白鍵翻頁（只有一頁時送出第一個字），方向鍵移動（直列時左右鍵翻頁，橫列時上下鍵翻頁），Enter 送出，Backspace 回到輸入中的字根。
 - 排列：預設直列，可在輸入法選單的「候選字橫列」或偏好設定改成橫列；橫列時字根顯示在字的下面。
 - 關聯詞：送字後自動出現，按 **Shift＋數字鍵** 選取；不理它繼續打字就會消失。
+
+### 打字音效
+
+從輸入法選單打開「打字音效」後，打字會有肉球輕拍聲，Enter 是長喵，每送出 15–25 個字會隨機喵一聲。預設關閉，音量可在偏好設定調整。
+
+### 英文與數字
 
 按住 Shift 可以直接打小寫英文，Caps Lock 開啟時則是一般英數輸入。
 
@@ -78,7 +97,7 @@ Tools/                 編譯、安裝與產生注音表的腳本
 
 `swift test` 跑測試。`OpenArray30 render-preview <目錄>` 會把候選字視窗與偏好設定畫成 PNG，不必安裝就能檢查外觀。
 
-`DataTables/zhuyin.cin` 由 `Tools/build-zhuyin.py` 合併 OpenVanilla 的 `bpmf.cin`（常用字序）與 `bpmf-ext.cin`（罕用字）產生。注音模式的標點定義在 `DataTables/zhuyin-punctuation.cin`，可自行修改。
+`DataTables/zhuyin.cin` 由 `Tools/build-zhuyin.py` 合併 OpenVanilla 的 `bpmf.cin`（常用字序）與 `bpmf-ext.cin`（罕用字）產生。`DataTables/zhuyin-phrases.tsv` 由 `Tools/build-phrases.py` 從[小麥注音](https://github.com/openvanilla/McBopomofo)的詞庫與詞頻產生。注音模式的標點定義在 `DataTables/zhuyin-punctuation.cin`，可自行修改。
 
 ### 釋出新版本
 

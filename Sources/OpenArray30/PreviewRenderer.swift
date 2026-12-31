@@ -11,6 +11,7 @@ enum PreviewRenderer {
             ("array-preview", .array, "c/"),
             ("array-wildcard", .array, "cp? "),
             ("zhuyin-candidates", .zhuyin, "jp "),
+            ("zhuyin-phrase", .zhuyin, "28vul"),
             ("zhuyin-associated", .zhuyin, "jp 1"),
         ]
         for scene in scenes {
@@ -29,6 +30,8 @@ enum PreviewRenderer {
                 try write(view, to: directory.appendingPathComponent("\(scene.name)\(suffix).png"))
             }
         }
+        // 順便確認音效檔都在，而且能解碼。
+        _ = try SoundPlayer.loadAll()
         let preferences = NSHostingView(rootView: PreferencesView())
         preferences.setFrameSize(preferences.fittingSize)
         try write(preferences, to: directory.appendingPathComponent("preferences.png"))

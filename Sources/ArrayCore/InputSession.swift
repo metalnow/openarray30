@@ -18,6 +18,8 @@ public struct SessionOptions {
     public var hintsSpecialCode = true
     /// 注音打完一個字後自動切回行列。
     public var returnsToArray = false
+    /// 注音可連續輸入多個字，聲調可省略；關閉時為逐字輸入。
+    public var continuousZhuyin = true
     /// 候選字橫列：左右鍵移動、上下鍵翻頁，與直列相反。
     public var horizontalCandidates = false
 
@@ -68,6 +70,9 @@ public final class InputSession {
     }
 
     private static let maximumArrayKeys = 4
+    private static let maximumPhraseKeys = 60
+    /// 候選字旁最多標註幾個字的字根，再長會太寬。
+    private static let maximumAnnotatedLength = 4
 
     public private(set) var mode: InputMode
     public var options: SessionOptions
@@ -76,9 +81,13 @@ public final class InputSession {
     private var phase = Phase.idle
     private var arrayKeys = ""
     private var reading = ZhuyinReading()
+    /// 注音連續輸入中的鍵，聲調也在內。
+    private var phraseKeys = ""
     private var header: String?
 
     private var candidates: [String] = []
+    /// 注音連續輸入時，每個候選用掉的鍵數。
+    private var candidateKeyCounts: [Int] = []
     private var annotatesCandidates = false
     private var page = 0
     private var highlighted = 0
@@ -98,7 +107,9 @@ public final class InputSession {
             return ""
         case .selecting:
             return candidates[selectedIndex]
+                + data.zhuyin.displayName(of: remainingKeys(after: selectedIndex))
         case .composing:
+            if isContinuous { return data.zhuyin.displayName(of: phraseKeys) }
             return mode == .array
                 ? data.array.displayName(of: arrayKeys) : data.zhuyin.displayName(of: reading.code)
         }
@@ -113,12 +124,15 @@ public final class InputSession {
         panel.candidates = pageCandidates.map { text in
             Candidate(
                 text: text,
-                annotation: annotatesCandidates
+                annotation: annotatesCandidates && text.count <= Self.maximumAnnotatedLength
                     ? data.roots.annotation(for: text, style: options.rootStyle) : nil)
         }
         let labels = panel.candidates.indices.map { String(($0 + 1) % 10) }
-        panel.keyLabels = phase == .associating ? labels.map { "⇧\($0)" } : labels
-        panel.highlighted = phase == .selecting ? highlighted : nil
+        // 連續輸入途中數字鍵是注音，所以跟關聯詞一樣用 Shift 選字。
+        let isPhrasePreview = isContinuous && phase == .composing
+        panel.keyLabels =
+            phase == .associating || isPhrasePreview ? labels.map { "⇧\($0)" } : labels
+        panel.highlighted = phase == .selecting || isPhrasePreview ? highlighted : nil
         panel.page = page
         panel.pageCount = pageCount
         return panel
@@ -130,6 +144,7 @@ public final class InputSession {
         phase = .idle
         arrayKeys = ""
         reading = ZhuyinReading()
+        phraseKeys = ""
         header = nil
         clearCandidates()
     }
@@ -162,9 +177,16 @@ public final class InputSession {
             if let result = handleSelection(input) { return result }
             // 不是選字鍵：送出目前的字，並把這個鍵當成下一個字的開頭。
             let text = candidates[selectedIndex]
-            _ = commit(text, chosen: false)
-            reset()
-            var result = handleIdle(input)
+            _ = commit(text, chosen: false, remaining: remainingKeys(after: selectedIndex))
+            var result: KeyResult
+            if isContinuous {
+                phase = .composing
+                header = nil
+                result = handlePhrase(input)
+            } else {
+                reset()
+                result = handleIdle(input)
+            }
             result.commit = text + result.commit
             return result
         }
@@ -191,11 +213,18 @@ public final class InputSession {
     private func handleSelection(_ input: KeyInput) -> KeyResult? {
         switch input.key {
         case .escape:
-            reset()
+            if isContinuous {
+                phase = .composing
+                updatePhrasePreview()
+            } else {
+                reset()
+            }
             return KeyResult()
         case .backspace:
             phase = .composing
-            if mode == .array {
+            if isContinuous {
+                removeLastPhraseKey()
+            } else if mode == .array {
                 removeLastArrayKey()
             } else {
                 reading.removeTone()
@@ -243,7 +272,12 @@ public final class InputSession {
             if ZhuyinReading.isToneKey(raw) { return KeyResult(beep: true) }
             if ZhuyinReading.isZhuyinKey(raw) {
                 phase = .composing
-                reading.insert(raw)
+                if options.continuousZhuyin {
+                    phraseKeys = String(raw)
+                    updatePhrasePreview()
+                } else {
+                    reading.insert(raw)
+                }
                 return KeyResult()
             }
             if let mark = data.zhuyinPunctuation.lookup(String(raw)).first {
@@ -254,6 +288,7 @@ public final class InputSession {
     }
 
     private func handleComposing(_ input: KeyInput) -> KeyResult {
+        if isContinuous { return handlePhrase(input) }
         switch input.key {
         case .escape:
             reset()
@@ -366,6 +401,84 @@ public final class InputSession {
         return present(found, annotated: options.showsRoots)
     }
 
+    // MARK: 注音連續輸入
+
+    private var isContinuous: Bool { !phraseKeys.isEmpty }
+
+    private func handlePhrase(_ input: KeyInput) -> KeyResult {
+        switch input.key {
+        case .escape:
+            reset()
+            return KeyResult()
+        case .backspace:
+            removeLastPhraseKey()
+            return KeyResult()
+        case .enter:
+            return select(highlighted)
+        case .space:
+            guard !candidates.isEmpty else {
+                header = "無此字"
+                return KeyResult(beep: true)
+            }
+            if candidates.count == 1 { return select(0) }
+            phase = .selecting
+            return KeyResult()
+        case .left, .right, .up, .down, .pageUp, .pageDown:
+            guard !candidates.isEmpty else { return KeyResult(beep: true) }
+            phase = .selecting
+            return KeyResult()
+        case .other:
+            return KeyResult(beep: true)
+        case .character(let raw):
+            return composePhrase(raw, input: input)
+        }
+    }
+
+    private func composePhrase(_ raw: Character, input: KeyInput) -> KeyResult {
+        if input.modifiers.contains(.shift), let index = candidateIndex(of: input) {
+            return select(index)
+        }
+        let key = Character(raw.lowercased())
+        guard !input.isKeypad else { return KeyResult(beep: true) }
+
+        if ZhuyinReading.isZhuyinKey(key) {
+            if ZhuyinReading.isToneKey(key), let last = phraseKeys.last,
+                ZhuyinReading.isToneKey(last)
+            {
+                phraseKeys.removeLast()
+            }
+            guard phraseKeys.count < Self.maximumPhraseKeys else { return KeyResult(beep: true) }
+            phraseKeys.append(key)
+            updatePhrasePreview()
+            return KeyResult()
+        }
+        // 標點：全部都能轉換時，連同第一個候選一起送出。
+        guard let mark = data.zhuyinPunctuation.lookup(String(raw)).first,
+            let text = candidates.first, remainingKeys(after: 0).isEmpty
+        else { return KeyResult(beep: true) }
+        _ = commit(text, chosen: false)
+        let explanation = header
+        reset()
+        header = explanation
+        return KeyResult(commit: text + mark)
+    }
+
+    private func removeLastPhraseKey() {
+        phraseKeys.removeLast()
+        if phraseKeys.isEmpty { reset() } else { updatePhrasePreview() }
+    }
+
+    private func updatePhrasePreview() {
+        let conversions = data.zhuyinPhrases.conversions(for: phraseKeys)
+        setCandidates(conversions.map(\.text), annotated: options.showsRoots)
+        candidateKeyCounts = conversions.map(\.keyCount)
+    }
+
+    private func remainingKeys(after index: Int) -> String {
+        guard isContinuous, candidateKeyCounts.indices.contains(index) else { return "" }
+        return String(phraseKeys.dropFirst(candidateKeyCounts[index]))
+    }
+
     // MARK: 候選字
 
     private var pageSize: Int { mode == .array && phase != .associating ? 10 : 9 }
@@ -377,6 +490,7 @@ public final class InputSession {
 
     private func setCandidates(_ list: [String], annotated: Bool = false) {
         candidates = list
+        candidateKeyCounts = []
         annotatesCandidates = annotated
         page = 0
         highlighted = 0
@@ -419,18 +533,28 @@ public final class InputSession {
         guard current.indices.contains(index), current[index] != ArrayRoots.emptySlot else {
             return KeyResult(beep: true)
         }
-        return commit(current[index], chosen: chosen)
+        return commit(
+            current[index], chosen: chosen,
+            remaining: remainingKeys(after: page * pageSize + index))
     }
 
     // MARK: 送字
 
-    private func commit(_ text: String, chosen: Bool) -> KeyResult {
+    /// - Parameter remaining: 注音連續輸入中還沒轉換的鍵，會留著繼續選字。
+    private func commit(_ text: String, chosen: Bool, remaining: String = "") -> KeyResult {
+        let previousPhase = phase
         let explanation = explanation(for: text, chosen: chosen)
         let associates = mode == .array ? options.associatesInArray : options.associatesInZhuyin
         let annotated = mode == .zhuyin && options.showsRoots
 
         reset()
         header = explanation
+        if !remaining.isEmpty {
+            phraseKeys = remaining
+            updatePhrasePreview()
+            phase = candidates.isEmpty ? .composing : previousPhase
+            return KeyResult(commit: text)
+        }
         if associates, let last = text.last {
             let phrases = data.associatedPhrases.lookup(String(last))
             if !phrases.isEmpty {
@@ -461,6 +585,6 @@ public final class InputSession {
     private func rootExplanation(for text: String) -> String? {
         text.count == 1
             ? data.roots.explanation(for: text, style: options.rootStyle)
-            : data.roots.annotation(for: text, style: options.rootStyle).map { "\(text)　\($0)" }
+            : data.roots.phraseExplanation(for: text, style: options.rootStyle)
     }
 }
