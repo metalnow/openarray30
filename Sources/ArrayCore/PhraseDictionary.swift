@@ -62,7 +62,7 @@ public final class PhraseDictionary {
         best[0] = (0, "")
         for start in keys.indices {
             guard let prefix = best[start] else { continue }
-            for (end, entries) in segments(from: start, in: keys) {
+            for (end, entries) in segments(from: start, in: keys, onlyBest: true) {
                 guard let top = entries.first else { continue }
                 let score = prefix.score + top.score
                 if best[end].map({ score < $0.score }) ?? true {
@@ -98,7 +98,10 @@ public final class PhraseDictionary {
     // MARK: 查詢
 
     /// 從 `start` 開始的所有詞，依結束位置由短到長；每組依常用度排列。
-    private func segments(from start: Int, in keys: [UInt8]) -> [(end: Int, entries: [Entry])] {
+    /// - Parameter onlyBest: 每組只取最常用的一個，計算整句時不必解析全部同音字。
+    private func segments(
+        from start: Int, in keys: [UInt8], onlyBest: Bool = false
+    ) -> [(end: Int, entries: [Entry])] {
         var result: [(Int, [Entry])] = []
         var plain: [UInt8] = []
         var end = start
@@ -112,22 +115,24 @@ public final class PhraseDictionary {
             end += 1
             let first = lowerBound(plain)
             guard first < lineStarts.count, line(first, hasPrefix: plain) else { return result }
-            let entries = entries(plain, from: first).filter {
-                Self.matches($0.code, typed: keys[start..<end])
-            }
+            let entries = entries(
+                plain, from: first, typed: keys[start..<end], limit: onlyBest ? 1 : .max)
             if !entries.isEmpty { result.append((end, entries)) }
         }
         return result
     }
 
-    private func entries(_ plain: [UInt8], from first: Int) -> [Entry] {
+    private func entries(
+        _ plain: [UInt8], from first: Int, typed: ArraySlice<UInt8>, limit: Int
+    ) -> [Entry] {
         var result: [Entry] = []
         for index in first..<lineStarts.count {
+            if result.count == limit { break }
             let start = lineStarts[index]
             guard line(index, hasPrefix: plain), bytes[start + plain.count] == Self.tab else { break }
             let end = bytes[start...].firstIndex(of: Self.newline) ?? bytes.endIndex
             let fields = bytes[start..<end].split(separator: Self.tab)
-            guard fields.count == 4, let score = Int(String(decoding: fields[3], as: UTF8.self))
+            guard fields.count == 4, Self.matches(fields[1], typed: typed), let score = Int(String(decoding: fields[3], as: UTF8.self))
             else { continue }
             result.append(
                 Entry(
