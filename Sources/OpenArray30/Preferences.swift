@@ -15,15 +15,12 @@ enum PreferenceKey {
     static let returnsToArray = "ReturnToArrayAfterZhuyin"
     static let fontSize = "CandidateFontSize"
     static let horizontalCandidates = "HorizontalCandidates"
-    static let typingSounds = "TypingSounds"
-    static let soundVolume = "TypingSoundVolume"
     static let checksForUpdates = "CheckForUpdates"
     static let lastUpdateCheck = "LastUpdateCheck"
 }
 
 enum Preferences {
     static let defaultFontSize = 18.0
-    static let defaultSoundVolume = 0.5
     private static let store = UserDefaults.standard
 
     static func registerDefaults() {
@@ -39,8 +36,6 @@ enum Preferences {
             PreferenceKey.fontSize: defaultFontSize,
             PreferenceKey.horizontalCandidates: options.horizontalCandidates,
             PreferenceKey.checksForUpdates: true,
-            PreferenceKey.typingSounds: false,
-            PreferenceKey.soundVolume: defaultSoundVolume,
         ])
     }
 
@@ -54,9 +49,6 @@ enum Preferences {
     }
 
     static var fontSize: Double { store.double(forKey: PreferenceKey.fontSize) }
-
-    static var typingSounds: Bool { store.bool(forKey: PreferenceKey.typingSounds) }
-    static var soundVolume: Double { store.double(forKey: PreferenceKey.soundVolume) }
 
     static var sessionOptions: SessionOptions {
         var options = SessionOptions()

@@ -30,8 +30,6 @@ enum PreviewRenderer {
                 try write(view, to: directory.appendingPathComponent("\(scene.name)\(suffix).png"))
             }
         }
-        // 順便確認音效檔都在，而且能解碼。
-        _ = try SoundPlayer.loadAll()
         let preferences = NSHostingView(rootView: PreferencesView())
         preferences.setFrameSize(preferences.fittingSize)
         try write(preferences, to: directory.appendingPathComponent("preferences.png"))
